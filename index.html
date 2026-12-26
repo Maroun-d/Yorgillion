@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!--
+  HTML = the STRUCTURE of the page (what things exist).
+  CSS  = the LOOK (style.css).
+  JS   = the BEHAVIOR (game.js), which edits this structure live.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yorgillion</title>
+  <meta name="claude:search" content="A seven-question trivia dive where you type answers and rarer correct answers score more points. Each question takes a cartoon diver deeper down a depth gauge as the sea darkens; misses drain an air tank and set off a swarm of bubble GIFs that grows with the cube of the misses. Dive-computer style panel over a deep ocean backdrop.">
+  <!-- Fonts from Google Fonts: Fredoka for headings and numbers, Nunito for body text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Decorative backdrop: sun rays near the surface and drifting specks ("marine snow") -->
+  <div class="sea" aria-hidden="true">
+    <div class="rays"></div>
+    <div id="snow"></div>
+  </div>
+
+  <header class="hud">
+    <h1 id="title">Yorgillion</h1>
+    <div class="readouts">
+      <div class="readout">
+        <span class="label">Depth</span>
+        <strong id="depth">0 m</strong>
+      </div>
+      <div class="readout">
+        <span class="label">Score</span>
+        <strong id="score">0</strong>
+      </div>
+      <div class="readout air">
+        <span class="label">Air <span id="misses-text"></span></span>
+        <div class="tank"><div id="air-fill"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="dive">
+    <!-- Depth gauge: JS adds one tick per question and moves the diver down it -->
+    <aside class="gauge" aria-hidden="true">
+      <div class="track" id="ticks"></div>
+      <div class="diver" id="diver">
+        <svg viewBox="0 0 72 36" width="72" height="36">
+          <rect x="18" y="7" width="22" height="8" rx="4" fill="#c9d6df"/>
+          <path d="M14 18 L3 11 L0 15 L11 21 Z" fill="#ffc93c"/>
+          <path d="M14 22 L3 29 L0 25 L11 19 Z" fill="#e0a92a"/>
+          <rect x="11" y="14" width="38" height="11" rx="5.5" fill="#ff7b39"/>
+          <path d="M42 22 L52 28" stroke="#ff7b39" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="54" cy="17" r="8" fill="#f2c29b"/>
+          <rect x="53" y="12" width="11" height="7" rx="3" fill="#7fe3ff" stroke="#0b2a40" stroke-width="2"/>
+          <path d="M46 20 Q 44 27 40 26" stroke="#0b2a40" stroke-width="2" fill="none"/>
+        </svg>
+        <span class="breath"></span><span class="breath"></span>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <!-- The question screen. JS fills in the text. -->
+      <div id="play-screen">
+        <p id="progress" class="kicker"></p>
+        <h2 id="prompt"></h2>
+        <!-- Only used by "pieces" questions: one slot per hidden part -->
+        <div id="pieces" class="pieces" hidden></div>
+        <form id="answer-form" autocomplete="off">
+          <input id="answer-input" type="text" placeholder="Type your answer" aria-label="Your answer" autofocus>
+          <button type="submit">Submit</button>
+        </form>
+        <p id="feedback" class="feedback" role="status"></p>
+
+        <!-- Hidden until the question is answered -->
+        <div id="reveal" hidden>
+          <p class="kicker" id="reveal-label"></p>
+          <ul id="answer-list"></ul>
+          <button id="next-btn">Dive deeper</button>
+        </div>
+        <button id="skip-btn" class="link-btn">Give up on this one</button>
+      </div>
+
+      <!-- The end screen, hidden until the game ends -->
+      <div id="end-screen" hidden>
+        <p class="kicker">Back on the surface</p>
+        <h2 class="final"><span id="final-score"></span> points</h2>
+        <p id="final-note"></p>
+        <ol id="summary"></ol>
+        <button id="restart-btn">Dive again</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bubbling gifs get added in here. It covers the screen but ignores clicks. -->
+  <div id="bubble-layer"></div>
+
+  <!-- Scripts load in order: data first, then the game logic that uses it. -->
+  <script src="questions.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

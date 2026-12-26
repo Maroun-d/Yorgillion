@@ -1,0 +1,388 @@
+/* A CSS rule = selector { property: value; }
+   "body" targets the <body> tag, ".panel" targets class="panel",
+   "#score" targets id="score". Lines starting with -- are variables. */
+
+/* Registering --d as a number lets the browser animate it smoothly,
+   so the sea fades darker as you go deeper instead of jumping. */
+@property --d {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --shallow: #1b8fb8;   /* near the surface */
+  --abyss: #020a16;     /* the deep */
+  --panel: rgba(3, 20, 38, 0.74);
+  --line: rgba(127, 227, 255, 0.18);
+  --cyan: #7fe3ff;      /* dive-computer readouts */
+  --suit: #ff7b39;      /* the diver's orange: our accent */
+  --good: #5ef2b0;
+  --bad: #ff5d6c;
+  --ink: #eaf7ff;
+  --muted: #8fb3c9;
+  --display: "Fredoka", "Trebuchet MS", sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 17px/1.5 "Nunito", system-ui, sans-serif;
+  overflow-x: clip;
+  /* Mix more of the abyss in as --d goes from 0 (surface) to 1 (bottom) */
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--shallow), var(--abyss) calc(var(--d) * 85%)),
+    var(--abyss) 110%);
+  background-attachment: fixed;
+  transition: --d 1.2s ease;
+}
+
+/* ---------- Backdrop ---------- */
+.sea { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+
+.rays {
+  position: absolute;
+  inset: -20% -10% 40%;
+  background: repeating-linear-gradient(100deg,
+    rgba(255, 255, 255, 0.10) 0 40px, transparent 40px 130px);
+  mask-image: linear-gradient(180deg, #000, transparent);
+  opacity: calc(1 - var(--d) * 1.1);
+  animation: sway 9s ease-in-out infinite alternate;
+}
+@keyframes sway { to { transform: translateX(60px) skewX(-4deg); } }
+
+.speck {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(220, 245, 255, 0.5);
+  animation: drift linear infinite;
+}
+@keyframes drift { to { transform: translate(20px, -110vh); } }
+
+/* ---------- Header readouts ---------- */
+.hud {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 20px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font: 700 44px/1.05 var(--display);
+  color: var(--ink);
+}
+
+.readouts { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.readout {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 14px;
+  min-width: 96px;
+  backdrop-filter: blur(6px);
+}
+.readout .label { display: block; font-size: 13px; color: var(--muted); }
+.readout strong {
+  font: 600 24px/1.1 var(--display);
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+.tank {
+  margin-top: 6px;
+  width: 120px;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+#air-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 7px;
+  background: var(--good);
+  transition: width 0.5s ease, background 0.5s;
+}
+#air-fill.low { background: var(--bad); }
+
+/* ---------- Main layout: gauge + panel ---------- */
+.dive {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.gauge { position: relative; min-height: 420px; margin-top: 56px; } /* room above for the surface */
+
+.track {
+  position: absolute;
+  inset: 0 auto 0 44px;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(var(--cyan), rgba(127, 227, 255, 0.15));
+}
+.tick {
+  position: absolute;
+  left: -6px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 13px var(--display);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tick::before {
+  content: "";
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  background: var(--abyss);
+}
+.tick.done::before { background: var(--cyan); }
+.tick.here { color: var(--ink); }
+.tick.here::before { background: var(--suit); border-color: var(--suit); }
+
+/* --p (0 to 1) is set by JS: how far down the gauge the diver is */
+.diver {
+  position: absolute;
+  left: 0;
+  top: calc(var(--p, 0) * 100%);
+  transform: translateY(-120%);
+  transition: top 1.2s cubic-bezier(.5, 0, .3, 1);
+  animation: bob 2.4s ease-in-out infinite;
+}
+@keyframes bob { 50% { translate: 0 -5px; } }
+
+.breath {
+  position: absolute;
+  right: 4px; top: 2px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(220, 245, 255, 0.8);
+  animation: breathe 2.4s ease-in infinite;
+}
+.breath + .breath { animation-delay: 1.2s; width: 5px; height: 5px; }
+@keyframes breathe {
+  from { transform: translate(0, 0); opacity: 1; }
+  to { transform: translate(6px, -40px); opacity: 0; }
+}
+
+/* ---------- The dive-computer panel ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 28px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  align-self: start;
+}
+
+.kicker { margin: 0 0 6px; font-weight: 800; color: var(--cyan); font-size: 14px; }
+
+h2 {
+  margin: 0 0 20px;
+  font: 600 34px/1.1 var(--display);
+}
+
+form { display: flex; gap: 10px; flex-wrap: wrap; }
+
+input {
+  flex: 1 1 220px;
+  height: 54px;
+  padding: 0 16px;
+  font: 600 18px "Nunito", sans-serif;
+  color: var(--ink);
+  background: rgba(127, 227, 255, 0.07);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+input::placeholder { color: var(--muted); }
+input:focus { outline: none; border-color: var(--cyan); background: rgba(127, 227, 255, 0.12); }
+input:disabled { opacity: 0.5; }
+
+button {
+  height: 54px;
+  padding: 0 24px;
+  font: 600 18px var(--display);
+  color: #1d0d02;
+  background: var(--suit);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #b84c17;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+button:hover { filter: brightness(1.08); }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b84c17; }
+button:disabled { opacity: 0.35; cursor: default; filter: none; }
+button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+.link-btn {
+  height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 600 15px "Nunito", sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-btn:active { transform: none; box-shadow: none; }
+
+.feedback { min-height: 1.6em; margin: 14px 0 4px; font-weight: 800; }
+.feedback.good { color: var(--good); }
+.feedback.bad  { color: var(--bad); }
+
+/* Shake the input on a miss. JS adds the class, the animation runs. */
+.shake { animation: shake 0.35s; }
+@keyframes shake {
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+/* ---------- Answer reveal: one row per answer, bar = rarity ---------- */
+#answer-list { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 6px; }
+#answer-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#answer-list .name { overflow-wrap: anywhere; }
+#answer-list .bar { height: 10px; border-radius: 5px; background: rgba(127, 227, 255, 0.08); }
+#answer-list .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: rgba(127, 227, 255, 0.45);
+  width: 0;
+  animation: grow 0.7s ease forwards;
+}
+@keyframes grow { to { width: var(--w); } }
+#answer-list .pts { text-align: right; font: 600 16px var(--display); font-variant-numeric: tabular-nums; }
+#answer-list li.picked { color: var(--ink); }
+#answer-list li.picked .bar i { background: var(--suit); box-shadow: 0 0 12px var(--suit); }
+#answer-list li.picked .pts { color: var(--suit); }
+
+/* ---------- Gift slots (pieces questions) ---------- */
+.pieces { display: flex; flex-wrap: wrap; gap: 12px; margin: -4px 0 20px; }
+.slot {
+  display: grid;
+  gap: 6px;
+  padding: 10px 16px 12px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  background: rgba(127, 227, 255, 0.04);
+}
+.slot small { font-size: 13px; font-weight: 800; color: var(--muted); }
+.slot b { font: 600 26px/1.1 var(--display); display: flex; gap: 5px; align-items: end; min-height: 1.1em; }
+.slot .blank { display: inline-block; width: 0.7em; height: 3px; background: var(--muted); border-radius: 2px; }
+.slot .gap { display: inline-block; width: 0.5em; }
+.slot.found { border: 2px solid var(--suit); background: rgba(255, 123, 57, 0.12); animation: pop 0.4s ease; }
+.slot.found b { color: var(--suit); }
+@keyframes pop { 50% { transform: scale(1.08); } }
+
+/* ---------- End screen ---------- */
+.final { font-size: 52px; color: var(--suit); margin-bottom: 6px; }
+#final-note { color: var(--muted); margin: 0 0 18px; }
+#summary { padding-left: 1.3em; margin: 0 0 24px; display: grid; gap: 8px; }
+#summary li::marker { color: var(--cyan); font-family: var(--display); }
+#summary .ans { color: var(--ink); font-weight: 800; }
+#summary .muted { color: var(--muted); }
+
+/* ---------- Small screens: gauge turns sideways above the panel ---------- */
+@media (max-width: 700px) {
+  h1 { font-size: 34px; }
+  h2 { font-size: 26px; }
+  .readout { min-width: 0; padding: 6px 10px; }
+  .tank { width: 80px; }
+  .dive { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .gauge { min-height: 76px; margin: 0 24px; }
+  .track { inset: 50px 0 auto 0; width: auto; height: 4px; }
+  .tick { top: 2px !important; left: var(--at); transform: translate(-50%, -50%); flex-direction: column-reverse; gap: 2px; }
+  .tick span { display: none; }
+  .diver { top: 0; left: calc(var(--p, 0) * 100%); transform: translate(-60%, 0) scale(0.75); transition-property: left; }
+  .panel { padding: 20px; }
+  #answer-list li { grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 2.5em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rays, .speck, .diver, .breath { animation: none; }
+  .speck { display: none; }
+}
+
+/* ---------- The bubble layer ---------- */
+#bubble-layer {
+  position: fixed;
+  inset: 0;                 /* stretch to all four edges of the screen */
+  pointer-events: none;     /* clicks pass straight through */
+  z-index: 10;              /* above everything */
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -150px;           /* start just below the screen */
+  width: var(--size);
+  /* JS sets --size, --drift, --dur per bubble so each one is different */
+  animation: rise var(--dur) ease-in forwards;
+  font-size: var(--size);
+  line-height: 1;
+}
+/* Image bubbles: crop to a circle with a glassy rim */
+img.bubble {
+  height: var(--size);
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid rgba(220, 245, 255, 0.7);
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.4), 0 0 10px rgba(127, 227, 255, 0.35);
+}
+
+/* Explosion bubbles start in the dead centre and fly outwards */
+.bubble.burst {
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  animation: burst var(--dur) cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+@keyframes burst {
+  0%   { transform: translate(-50%, -50%) scale(0.1); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--spin)); opacity: 0; }
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85), rgba(127, 227, 255, 0.3) 40%, transparent 70%);
+  animation: flash 0.6s ease-out forwards;
+}
+@keyframes flash {
+  from { opacity: 1; transform: scale(0.3); }
+  to   { opacity: 0; transform: scale(1.6); }
+}
+
+@keyframes rise {
+  0%   { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  10%  { opacity: 1; }
+  100% { transform: translate(var(--drift), -120vh) scale(1); opacity: 0.85; }
+}
